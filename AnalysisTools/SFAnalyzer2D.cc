@@ -1,18 +1,31 @@
 {
+
+   //  ======= path to file to open =============================  
+   //char InpuFileName [] = "/home/maxim/Programs/MedPhysProjects/FNTP-2/FNTP-2/Data/Au-DARPin_BT-474.txt";
+
+  //--char InpuFileName [] = "/home/maxim/Programs/MedPhysProjects/FNTP-2/FNTP-2/Data/LaB6_EMT6P_Editted.txt";
+  //char InpuFileName [] = "/home/maxim/Programs/MedPhysProjects/FNTP-2/FNTP-2/Data/Au_SK-OV-3.txt";
+  //char InpuFileName [] = "/home/maxim/Programs/MedPhysProjects/FNTP-2/FNTP-2/Data/HfN_BT-474.txt";
+  //char InpuFileName [] = "/home/maxim/Programs/MedPhysProjects/FNTP-2/FNTP-2/Data/Au_EMT6P.txt";
+  char InpuFileName [] = "/home/maxim/Programs/MedPhysProjects/FNTP-2/FNTP-2/Data/Bi_EMT6P.txt";
+
+  //  ======= path to file to open =============================  
+  
+  // user parameter
+  int CS = 4; //Concentrtion  slice, numbering sterts from 1. Dev: It should be taken from the file with paprameters in future devs.
+  int DS = 3; //Dose slice, numbering sterts from 1.
+
+
+
   gROOT->Reset();
   gStyle->SetOptStat(0);
   gStyle->SetOptTitle(0);
   gStyle->SetOptFit(0);
   gStyle->SetLabelFont(42);
   gStyle->SetTitleFont(42);
-
-  //gStyle->SetPadLeftMargin(0.16);
-  //gStyle->SetPadRightMargin(0.03);
-  gStyle->SetPadTopMargin(0.04);//!!
-  //gStyle->SetPadBottomMargin(0.12);//!!
+  gStyle->SetPadTopMargin(0.04);
   gStyle->SetPadTickX(1);
   gStyle->SetPadTickY(1);
-  //gPad->SetLogy();
   TGaxis::SetMaxDigits(3);
 
   struct DataPointTemplate {
@@ -47,13 +60,8 @@
    vector<float> vDoses;
    vector<float> vConcentrations;
 
-  //std::ifstream inputFile("/home/maxim/Programs/MedPhysProjects/FNTP-2/FNTP-2/Data/LaB6_EMT6P_Editted.txt");
-  std::ifstream inputFile("/home/maxim/Programs/MedPhysProjects/FNTP-2/FNTP-2/Data/Au-DARPin_BT-474.txt");
-  //std::ifstream inputFile("/home/maxim/Programs/MedPhysProjects/FNTP-2/FNTP-2/Data/Au_SK-OV-3.txt");
-  //std::ifstream inputFile("/home/maxim/Programs/MedPhysProjects/FNTP-2/FNTP-2/Data/HfN_BT-474.txt");
-  //std::ifstream inputFile("/home/maxim/Programs/MedPhysProjects/FNTP-2/FNTP-2/Data/Au_EMT6P.txt");
-  //std::ifstream inputFile("/home/maxim/Programs/MedPhysProjects/FNTP-2/FNTP-2/Data/Bi_EMT6P.txt");
-  
+
+  std::ifstream inputFile(InpuFileName);
     if (!inputFile.is_open()) {
       cerr << "Error: Could not open the file!" << endl;
     }
@@ -178,8 +186,7 @@ TCanvas* c2 = new TCanvas("c2", "c2", 960, 720);
 c2->GetPad(0)->SetRightMargin(0.04);
 
 
-int CS = 1; //Concentrtion  slice, numbering sterts from 1. Dev: It should be taken from the file with paprameters in future devs.
-int DS = 1; //Dose slice, numbering sterts from 1.
+
 
 // ======  filling vectors for 1D TGraph  of SF(dose ) and  SF(C) =======================================
 vector<float> vDose_err, vC_err; // vector of dose error
@@ -306,13 +313,13 @@ TCanvas* c3 = new TCanvas("c3", "c3", 960, 720);
 c3->GetPad(0)->SetRightMargin(0.04);
 
 
-TF1 *Hills_func = new TF1("Hills_Fit", "[0] /(1+pow(x/[1],[2]))",C_min, C_max);
+TF1 *Hill_func = new TF1("Hill_Fit", "[0] /(1+pow(x/[1],[2]))",C_min, C_max);
 
-Hills_func -> SetParameter(0, 100);
-Hills_func -> SetParameter(1, C_max);
-Hills_func -> SetParameter(2, 4.);
-Hills_func -> SetLineWidth(4);
-//Hills_func -> Draw();
+Hill_func -> SetParameter(0, 100);
+Hill_func -> SetParameter(1, C_max);
+Hill_func -> SetParameter(2, 4.);
+Hill_func -> SetLineWidth(4);
+Hill_func->SetParLimits(0, 0, 100.0);
 
 
  TGraphErrors* gr2 =  new TGraphErrors(NbinsY, &vConcentrations[0], &SF_C[0], &vC_err[0], &SF_C_err[0]);
@@ -322,8 +329,8 @@ Hills_func -> SetLineWidth(4);
  gr2->GetYaxis()->CenterTitle();
  gr2->GetXaxis()->SetTitle("Concetration (mg/L)");
  gr2->GetYaxis()->SetTitle("Cell Viability (%)");
- gr2->GetYaxis()->SetRangeUser(0, 160);
- gr2->GetXaxis()->SetRangeUser(C_min*0.8, C_max* 1.2);
+ gr2->GetYaxis()->SetRangeUser(0, 200);
+ gr2->GetXaxis()->SetRangeUser(C_min, C_max+0.2*(C_max-C_min));
  gr2->GetYaxis()->SetTitleSize(0.045);
  gr2->GetYaxis()->SetTitleOffset(1.0);
  gr2->GetXaxis()->SetTitleSize(0.045);
@@ -335,7 +342,64 @@ Hills_func -> SetLineWidth(4);
  gr2->SetLineWidth(3);
  gr2->Draw("AP");
 
- gr2->Fit(Hills_func);
+ 
+ gr2->Fit(Hill_func);
+
+
+char Hill_legend[50];
+char DoseLegend[50];
+sprintf(Hill_legend, "#it{C}_{50} = %5.2f mg/L, #it{h} = %5.3f", Hill_func->GetParameter(1), Hill_func->GetParameter(2));
+sprintf(DoseLegend, "Dose: %3.1f Gy", vDoses[DS-1]);
+
+ TLegend* legend1b = new TLegend(0.70, 0.78, 0.85, 0.90);//
+legend1b->SetTextSize(0.030);
+legend1b->SetTextFont(42);
+//legend1b->SetHeader(ConcentrationLegend);
+legend1b->AddEntry(gr, "Data", "p");
+legend1b->AddEntry(Hill_func, "Hill fit:", "l");
+legend1b->SetFillColor(kWhite);
+legend1b->SetLineColor(kWhite);
+legend1b->Draw();
+
+ TLegend* legend1b_1 = new TLegend(0.62, 0.73, 0.92, 0.78);//
+legend1b_1->SetTextSize(0.030);
+legend1b_1->SetTextFont(42);
+legend1b_1->SetHeader(Hill_legend);
+legend1b_1->SetFillColor(kWhite);
+legend1b_1->SetLineColor(kWhite);
+legend1b_1->Draw();
+
+TLegend* legend2b = new TLegend(0.12, 0.87, 0.47, 0.92);//
+legend2b->SetTextSize(0.030);
+legend2b->SetTextFont(42);
+legend2b->SetHeader(CellLineLegend);
+legend2b->SetFillColor(kWhite);
+legend2b->SetLineColor(kWhite);
+legend2b->Draw();
+
+TLegend* legend3b = new TLegend(0.12, 0.82, 0.47, 0.87);//
+legend3b->SetTextSize(0.030);
+legend3b->SetTextFont(42);
+legend3b->SetHeader(NanoParticleLegend);
+legend3b->SetFillColor(kWhite);
+legend3b->SetLineColor(kWhite);
+legend3b->Draw();
+
+TLegend* legend4b = new TLegend(0.12, 0.77, 0.47, 0.82);//
+legend4b->SetTextSize(0.030);
+legend4b->SetTextFont(42);
+legend4b->SetHeader(DoseLegend);
+legend4b->SetFillColor(kWhite);
+legend4b->SetLineColor(kWhite);
+legend4b->Draw();
+
+TLegend* legend5b = new TLegend(0.12, 0.72, 0.47, 0.77);//
+legend5b->SetTextSize(0.030);
+legend5b->SetTextFont(42);
+legend5b->SetHeader(RadiatioFieldLegend);
+legend5b->SetFillColor(kWhite);
+legend5b->SetLineColor(kWhite);
+legend5b->Draw();
 
 
 }
