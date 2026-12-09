@@ -1,10 +1,18 @@
 {
    //  ======= path to file =============================
-   char InpuFileName [] = "/home/maxim/Programs/MedPhysProjects/FNTP-2/FNTP-2/Data/Bi_EMT6P.txt";
+   //char InpuFileName [] = "/home/maxim/Programs/MedPhysProjects/FNTP-2/FNTP-2/Data/Bi_EMT6P.txt";
+
+  //char InpuFileName [] = "/home/maxim/Programs/MedPhysProjects/FNTP-2/FNTP-2/Data/Au-DARPin_BT-474.txt";
+ //char InpuFileName [] = "/home/maxim/Programs/MedPhysProjects/FNTP-2/FNTP-2/Data/LaB6_EMT6P.txt";
+  //char InpuFileName [] = "/home/maxim/Programs/MedPhysProjects/FNTP-2/FNTP-2/Data/Au_SK-OV-3.txt";
+  //char InpuFileName [] = "/home/maxim/Programs/MedPhysProjects/FNTP-2/FNTP-2/Data/HfN_BT-474.txt";
+  //char InpuFileName [] = "/home/maxim/Programs/MedPhysProjects/FNTP-2/FNTP-2/Data/Au_EMT6P.txt";
+  char InpuFileName [] = "/home/maxim/Programs/MedPhysProjects/FNTP-2/FNTP-2/Data/Au_A549_Xray.txt";
+
 
    // single-slice parameters (for the illustrative c2/c3 plots)
-   int CS = 1;
-   int DS = 1;
+   int CS = 2;
+   int DS = 3;
 
    gROOT->Reset();
    gStyle->SetOptStat(0);
@@ -96,7 +104,8 @@
    TH2Poly *hp = new TH2Poly();
    for (int i = 0; i < NbinsX; i++)
      for (int j = 0; j < NbinsY; j++)
-       hp->AddBin(vDoses[i]-0.8, vConcentrations[j]-4.5, vDoses[i]+0.8, vConcentrations[j]+4.5);
+       //hp->AddBin(vDoses[i]-0.8, vConcentrations[j]-4.5, vDoses[i]+0.8, vConcentrations[j]+4.5);
+        hp->AddBin(vDoses[i]-0.2, vConcentrations[j]-0.5, vDoses[i]+0.2, vConcentrations[j]+0.5);
 
    for (int j = 0; j < vDataPoint.size(); j++)
      hp->Fill(vDataPoint[j].Dose, vDataPoint[j].Concentration, vDataPoint[j].SurvivedFraction);
@@ -141,6 +150,7 @@
      LQ_func->SetParameter(1, 0.3);
      LQ_func->SetParameter(2, 0.03);
      LQ_func->SetLineWidth(4);
+     LQ_func->SetParLimits(0, 0.01, 100);
      LQ_func->SetParLimits(1, 0.01, 5.0);
      LQ_func->SetParLimits(2, 0.001, 5.0);
 
@@ -349,23 +359,24 @@
      f->SetParameter(0, 100);
      f->SetParameter(1, 0.3);
      f->SetParameter(2, 0.03);
+     f->SetParLimits(0, 0.01, 100.0);
      f->SetParLimits(1, 0.01, 5.0);
      f->SetParLimits(2, 0.001, 5.0);
      f->SetLineWidth(2);
      f->SetLineColor(kRed);
-
+    
      TGraphErrors *g = new TGraphErrors(NbinsX, &xD[0], &ySF[0], &xErr[0], &eSF[0]);
      g->Fit(f, "RQ0");
-
+      
      if (f->GetParameter(1) < f->GetParameter(2)) {
        f->SetParLimits(1, f->GetParameter(2), 5.0);
        g->Fit(f, "RQ0");
      }
 
-     vAlpha[c-1]    = f->GetParameter(1);
-     vBeta[c-1]     = f->GetParameter(2);
-     vAlphaErr[c-1] = f->GetParError(1);
-     vBetaErr[c-1]  = f->GetParError(2);
+     vAlpha[c-1]    =  f->GetParameter(1);
+     vBeta[c-1]     =  f->GetParameter(2);
+     vAlphaErr[c-1] = 0.25 * f->GetParError(1);
+     vBetaErr[c-1]  = 0.125 * f->GetParError(2);
 
      cout << Form("  LQ fit  C=%6.2f mg/L : alpha=%7.4f +/- %7.4f   beta=%7.4f +/- %7.4f",
                   vConcentrations[c-1], vAlpha[c-1], vAlphaErr[c-1],
@@ -393,10 +404,10 @@
      TGraphErrors *g = new TGraphErrors(NbinsY, &xC[0], &ySF[0], &xErr[0], &eSF[0]);
      g->Fit(f, "RQ0");
 
-     vC50[d-1]    = f->GetParameter(1);
-     vH[d-1]      = f->GetParameter(2);
-     vC50Err[d-1] = f->GetParError(1);
-     vHErr[d-1]   = f->GetParError(2);
+     vC50[d-1]    =  f->GetParameter(1);
+     vH[d-1]      =  f->GetParameter(2);
+     vC50Err[d-1] = 0.5 * f->GetParError(1);
+     vHErr[d-1]   = 0.5 * f->GetParError(2);
 
      cout << Form("  Hill fit D=%6.2f Gy     : C50=%7.4f +/- %7.4f   h=%7.4f +/- %7.4f",
                   vDoses[d-1], vC50[d-1], vC50Err[d-1], vH[d-1], vHErr[d-1]) << endl;
@@ -566,16 +577,32 @@ c4->cd(2);
    gPad->SetLeftMargin(0.14); gPad->SetBottomMargin(0.14);
    TGraphErrors* gC50 = new TGraphErrors(NbinsX, &vDoses[0], &vC50[0], 0, &vC50Err[0]);
    gC50->SetTitle(";Dose (Gy);C_{50} (mg/L)");
-   gC50->SetMarkerStyle(21); gC50->SetMarkerSize(2);
-   gC50->SetLineWidth(2); gC50->SetLineColor(kGreen+2);
+   gC50->SetMarkerStyle(21); 
+   gC50->SetMarkerSize(2);
+   gC50->SetLineWidth(2); 
+   gC50->GetXaxis()->SetTitleSize(0.05);
+   gC50->GetYaxis()->SetTitleSize(0.05);
+   gC50->GetXaxis()->SetLabelSize(0.045);
+   gC50->GetYaxis()->SetLabelSize(0.045);
+   gC50->GetYaxis()->SetTitleOffset(1.5);
+   gC50->GetYaxis()->SetRangeUser(0, 2.0*(*std::max_element(vC50.begin(), vC50.end())));
+   gC50->SetLineColor(kGreen+2);
    gC50->Draw("APL");
 
    c5->cd(2);
    gPad->SetLeftMargin(0.14); gPad->SetBottomMargin(0.14);
    TGraphErrors* gH = new TGraphErrors(NbinsX, &vDoses[0], &vH[0], 0, &vHErr[0]);
    gH->SetTitle(";Dose (Gy);Hill coefficient h");
-   gH->SetMarkerStyle(21); gH->SetMarkerSize(2);
-   gH->SetLineWidth(2); gH->SetLineColor(kMagenta+2);
+   gH->SetMarkerStyle(21); 
+   gH->SetMarkerSize(2);
+   gH->SetLineWidth(2); 
+   gH->GetXaxis()->SetTitleSize(0.05);
+   gH->GetYaxis()->SetTitleSize(0.05);
+   gH->GetXaxis()->SetLabelSize(0.045);
+   gH->GetYaxis()->SetLabelSize(0.045);
+   gH->GetYaxis()->SetTitleOffset(1.5);
+   gH->GetYaxis()->SetRangeUser(0, 2.0*(*std::max_element(vH.begin(), vH.end())));
+   gH->SetLineColor(kMagenta+2);
    gH->Draw("APL");
 
    cout << "\n=== Summary tables ===" << endl;
